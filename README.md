@@ -1,77 +1,94 @@
-# Froggicks Ecuador · API
+# Froggicks Ecuador | Backend
 
-La API gestiona el catálogo, las cuentas y los pedidos de Froggicks Ecuador, un emprendimiento de artesanías, amigurumis y materiales para manualidades. Usa Node.js, Express, PostgreSQL y el controlador `pg`. Los modelos, controladores y rutas están en `src`.
+Froggicks Ecuador es mi emprendimiento personal de artesanías, amigurumis y materiales para manualidades. Como proyecto final de Desarrollo Web II del ITQ, desarrollé una tienda web para mostrar mis productos y recibir pedidos.
 
-El catálogo público muestra productos activos. Los clientes pueden registrarse, iniciar sesión y consultar sus propios pedidos. La administración gestiona categorías, subcategorías, productos, existencias y estados de los pedidos. Al confirmar una compra, la API registra el detalle y descuenta el stock en una transacción.
+Esta API conecta la [tienda web](https://github.com/cavac23/froggicks-web) con PostgreSQL. Gestiona el catálogo, las cuentas y los pedidos. Al confirmar una compra, registra los productos del pedido y descuenta las existencias.
 
-## Requisitos
+## Tecnologías
 
-- Node.js 24.22.1 fue la versión utilizada en las pruebas. El proyecto declara pnpm 12.23.0.
-- PostgreSQL con el cliente `psql`. La reconstrucción se verificó con PostgreSQL 18.6.
-- Una cuenta local de PostgreSQL con permiso para crear bases de datos durante la instalación.
+- Node.js y Express para la API REST
+- PostgreSQL y `pg` para la base de datos
+- bcryptjs para proteger las contraseñas
+- JSON Web Token (JWT) para las sesiones
+- pnpm para instalar las dependencias
 
-Ejecuta los comandos desde `Froggicks-API` en PowerShell. Para instalar las dependencias, usa `pnpm install`.
+## Instalación
+
+Usé Node.js 24.22.1, pnpm 12.23.0 y PostgreSQL 18.6. Necesitas el cliente `psql` y un usuario de PostgreSQL con permiso para crear bases de datos.
+
+Abre PowerShell en la carpeta `Froggicks-API` e instala las dependencias.
+
+```powershell
+pnpm install
+```
 
 ## Crear la base de datos
 
-Inicia PostgreSQL y comprueba que `psql --version` funciona. Si el comando no está en la ruta del sistema, usa el ejecutable de la carpeta `bin` de PostgreSQL.
+Si ya tienes la base de Froggicks con tus datos, pasa a la configuración del archivo `.env`.
 
-**Usa un nombre nuevo.** Si ya tienes una base con el catálogo y los pedidos, conserva esa base y pasa a la configuración del entorno. El script sirve para una instalación nueva. No borra ni actualiza una base existente.
+Para una instalación nueva, inicia PostgreSQL y comprueba que puedes ejecutar `psql --version`. Si Windows no reconoce el comando, agrega la carpeta `bin` de PostgreSQL al PATH.
+
+Ejecuta el siguiente comando con un nombre de base que todavía no exista. Si tu usuario es distinto de `postgres`, cambia el valor que sigue a `-U`.
 
 ```powershell
 psql -X -h localhost -p 5432 -U postgres -d postgres -v nombre_bd=froggicks_db -f .\db\froggicks.sql
 ```
 
-Sustituye `postgres` después de `-U` si usas otro usuario. Introduce la contraseña cuando la solicite el cliente. El script utiliza instrucciones de `psql`, incluida la reconexión a la base recién creada. Ejecútalo con ese cliente, fuera de una transacción previa. Si el nombre ya existe, la creación falla y la ejecución se detiene.
+Introduce tu contraseña cuando la solicite PostgreSQL. El script crea la base, se conecta a ella y prepara las tablas `categorias`, `productos`, `clientes`, `pedidos` y `detalle_pedido`. Incluye 24 categorías y subcategorías en total y 29 productos. Las cuentas y los pedidos empiezan vacíos.
 
-El script crea las tablas `categorias`, `productos`, `clientes`, `pedidos` y `detalle_pedido`. Carga 24 categorías y subcategorías y 29 productos. Las imágenes se sirven desde `public/imagenes` del frontend. Los productos 10 y 12 carecen de foto propia. Las cuentas y los pedidos empiezan vacíos.
+## Configurar el archivo .env
 
-## Configurar y ejecutar
-
-Si todavía no tienes un archivo `.env`, crea una copia de la plantilla local.
+Si aún no tienes un archivo `.env`, copia la plantilla.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Completa el archivo con los valores de tu instalación.
+Abre `.env` y completa estos valores.
 
-| Variable | Valor |
+| Variable | Valor para trabajar en tu equipo |
 | --- | --- |
 | PORT | 3000 |
 | DB_HOST | localhost |
 | DB_PORT | 5432 |
-| DB_USER | Usuario autorizado para trabajar con las tablas y secuencias |
-| DB_PASSWORD | Contraseña local de ese usuario |
-| DB_NAME | froggicks_db o el nombre que elegiste al crear la base |
-| JWT_SECRET | Clave aleatoria privada, diferente de la contraseña de PostgreSQL |
+| DB_USER | Usuario de PostgreSQL con acceso a las tablas y secuencias |
+| DB_PASSWORD | Contraseña de ese usuario |
+| DB_NAME | froggicks_db o el nombre que elegiste |
+| JWT_SECRET | Clave privada para firmar los tokens |
 | JWT_EXPIRES_IN | 2h |
 
-Para una instalación nueva, puedes generar la clave de firma con este comando y copiar el resultado únicamente a tu archivo local.
+Para generar una nueva clave para `JWT_SECRET`, ejecuta este comando y copia el resultado en tu archivo `.env`.
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-No publiques `.env`, respaldos, claves ni tokens. Conserva los valores de una instalación que ya funciona.
+No compartas el archivo `.env`, las contraseñas ni los tokens.
 
-Ejecuta `pnpm start` para iniciar la API o `pnpm dev` para trabajar con reinicio automático. Abre [el servidor](http://localhost:3000/) y comprueba el mensaje de bienvenida. La consulta [productos](http://localhost:3000/productos) devuelve el catálogo activo.
+## Ejecutar la API
 
-En otra terminal, entra en la carpeta hermana `froggicks-web`. Ejecuta `pnpm install` en la primera instalación y después `pnpm start`. Abre [la tienda](http://localhost:4200/).
+```powershell
+pnpm start
+```
+
+También puedes usar `pnpm dev` para reiniciar la API automáticamente cuando cambies el código.
+
+Abre [el catálogo de la API](http://localhost:3000/productos). Deja la terminal abierta y sigue las [instrucciones del frontend](https://github.com/cavac23/froggicks-web#iniciar-la-tienda) en otra terminal.
 
 ## Crear el primer administrador
 
-1. En la instalación nueva, registra tu propia cuenta desde [Crear una cuenta](http://localhost:4200/registro). Usa una contraseña única. La API guarda su hash con bcrypt y asigna el rol de cliente.
-2. Conéctate a la base correcta con una cuenta autorizada de PostgreSQL. En pgAdmin o en `psql`, consulta la cuenta por el correo registrado en minúsculas. Sustituye el correo de ejemplo.
+1. [Registra tu cuenta](http://localhost:4200/registro) en la tienda. Usa una contraseña única. La cuenta se crea con el rol de cliente.
+2. Abre la base de Froggicks en pgAdmin o en `psql`. Reemplaza el correo de ejemplo por el tuyo en minúsculas y ejecuta la consulta.
 
 ```sql
 SELECT current_database();
+
 SELECT id, correo, rol, activo
 FROM clientes
 WHERE correo = 'elena.paredes@example.com';
 ```
 
-3. Verifica que hay una sola fila y que te pertenece. Sustituye el ID y el correo del ejemplo por los que acabas de comprobar. Ejecuta la actualización solo en la instalación nueva.
+3. Comprueba que estás en la base correcta y que aparece una sola cuenta con tu correo. Sustituye el ID y el correo del ejemplo por los de esa cuenta.
 
 ```sql
 UPDATE clientes
@@ -84,14 +101,14 @@ WHERE id = 1
 RETURNING id, rol;
 ```
 
-4. Comprueba que se devolvió una sola fila con el rol `admin`. Si no aparece, revisa la base y los datos de la cuenta. Cierra la sesión de la tienda y vuelve a entrar para acceder a los paneles.
+4. Verifica que la consulta devuelva una fila con el rol `admin`. Si ya habías iniciado sesión, ciérrala y vuelve a entrar para ver los paneles de administración.
 
-## Colección FROGGICKS
+## Usar Postman
 
-Importa en Postman Desktop el archivo [FROGGICKS.postman_collection.json](postman/FROGGICKS.postman_collection.json). Si ya tienes la colección, usa la existente para evitar duplicados. Contiene 36 solicitudes con direcciones completas que empiezan por `http://localhost:3000`.
+Importa [la colección FROGGICKS](postman/FROGGICKS.postman_collection.json) en Postman Desktop. Incluye 36 solicitudes para `http://localhost:3000`.
 
-Para ejecutar altas, cambios y bajas, inicia la API con `DB_NAME` apuntando a una base aislada. Puedes crearla con el mismo comando de instalación usando un nombre libre en `-v nombre_bd=...`. Crea el administrador en esa base y verifica el destino antes de continuar. Si cambias la configuración local, reinicia la API.
+Para probar operaciones que cambian datos, crea una base aparte con el mismo comando de instalación y otro nombre en `nombre_bd`. Actualiza `DB_NAME`, reinicia la API y crea el administrador en esa base.
 
-Completa localmente `correoAdmin`, `claveAdmin` y `claveCliente`. Usa una cuenta nueva para registrar al cliente y ejecuta ambas solicitudes de inicio de sesión. Los scripts de Postman guardan los tokens y los identificadores que necesitan las demás solicitudes. Sigue el orden de las carpetas desde GENERAL hasta PEDIDOS. Los rechazos previstos también tienen una comprobación HTTP.
-
-Trabaja en modo local y borra los valores sensibles antes de compartir o exportar. Comparte únicamente el JSON revisado. Las peticiones YAML antiguas contienen datos de cuenta.
+1. Completa las variables locales `correoAdmin`, `claveAdmin` y `claveCliente`.
+2. Registra un cliente nuevo e inicia sesión con ambas cuentas. La colección guarda los tokens y los identificadores que usan las siguientes solicitudes.
+3. Sigue el orden de las carpetas, desde GENERAL hasta PEDIDOS. Borra las credenciales y los tokens antes de exportar la colección.
